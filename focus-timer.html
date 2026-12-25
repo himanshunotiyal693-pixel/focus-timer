@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Timer</title>
+<style>
+body { font-family: system-ui, sans-serif; background: #edf2f7; color: #172335; margin: 0; padding: 2rem 1rem; }
+main { max-width: 32rem; margin: auto; background: white; padding: 2rem; border-radius: 1rem; box-shadow: 0 8px 28px #17233520; }
+input, button { font: inherit; padding: .6rem; margin: .3rem; }
+output { display: block; font-size: 3rem; font-weight: bold; margin: 1rem 0; }
+</style></head>
+<body><main><h1>Focus Timer</h1>
+<p>A private, offline countdown timer. Keep this tab open while it runs.</p>
+<label for="minutes">Minutes (1 to 180):</label>
+<input id="minutes" type="number" min="1" max="180" step="1" value="25">
+<output id="clock" aria-label="Time remaining">25:00</output>
+<button id="start">Start / Resume</button>
+<button id="pause">Pause</button>
+<button id="reset">Reset</button>
+<p id="message" role="status">Ready</p></main>
+<script>
+const m = document.querySelector('#minutes'), c = document.querySelector('#clock'), message = document.querySelector('#message');
+let left = 1500000, end = 0, t = null;
+function valid() { const n = Number(m.value); return Number.isInteger(n) && n >= 1 && n <= 180; }
+function draw() {
+  const s = Math.ceil(left / 1000);
+  c.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function tick() {
+  left = Math.max(0, end - Date.now()); draw();
+  if (left === 0) { clearInterval(t); t = null; m.disabled = false; message.textContent = 'Finished!'; }
+}
+document.querySelector('#start').onclick = () => {
+  if (t) return;
+  if (!valid()) { message.textContent = 'Enter whole minutes from 1 to 180.'; return; }
+  if (left <= 0) left = Number(m.value) * 60000;
+  end = Date.now() + left;
+  m.disabled = true; message.textContent = 'Running';
+  t = setInterval(tick, 250); tick();
+};
+document.querySelector('#pause').onclick = () => {
+  if (!t) return;
+  tick();
+  if (t) { clearInterval(t); t = null; message.textContent = 'Paused'; }
+};
+document.querySelector('#reset').onclick = () => {
+  clearInterval(t); t = null; m.disabled = false;
+  left = valid() ? Number(m.value) * 60000 : 0;
+  draw(); message.textContent = valid() ? 'Ready' : 'Enter whole minutes from 1 to 180.';
+};
+m.addEventListener('input', () => {
+  left = valid() ? Number(m.value) * 60000 : 0;
+  draw(); message.textContent = valid() ? 'Ready' : 'Enter whole minutes from 1 to 180.';
+});
+</script>
+</body>
+</html>
